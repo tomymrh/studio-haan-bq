@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Studio Haan BQ — Dashboard Overview</title>
+  <title>Studio Haan BQ — Project Control System</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
-      --bg: #f8fafc;
+      --bg: #f4f7fa;
       --card: #ffffff;
       --ink: #0f172a;
       --muted: #64748b;
       --line: #e2e8f0;
       --primary: #0f172a;
-      --good: #0f9d8a;
+      --accent: #0f9d8a;
       --warn: #f59e0b;
       --na: #cbd5e1;
       --danger: #dc2626;
@@ -25,10 +25,43 @@
       background: var(--bg);
       color: var(--ink);
     }
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 268px;
+      background: var(--card);
+      border-right: 1px solid var(--line);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      z-index: 30;
+    }
+    .brand {
+      padding: 8px 10px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand-title { font-size: 15px; font-weight: 800; letter-spacing: 0.02em; }
+    .brand-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .side-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; padding: 0 8px; }
+    .proj-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+    .proj-btn {
+      width: 100%; text-align: left; border: 1px solid transparent; background: transparent;
+      border-radius: 10px; padding: 9px 10px; cursor: pointer; display: flex; flex-direction: column; gap: 5px;
+    }
+    .proj-btn:hover { background: #f8fafc; border-color: var(--line); }
+    .proj-btn.active { background: #0f172a; color: #fff; }
+    .proj-row { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; }
+    .pbar { height: 5px; border-radius: 999px; background: rgba(148,163,184,0.25); overflow: hidden; }
+    .pbar > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+    .side-actions { margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     header {
       background: var(--card);
       border-bottom: 1px solid var(--line);
-      padding: 14px 24px;
+      padding: 13px 22px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
@@ -38,249 +71,183 @@
       top: 0;
       z-index: 20;
     }
-    .hdr-left { display: flex; align-items: center; gap: 14px; }
-    .hdr-left h1 { margin: 0; font-size: 19px; font-weight: 700; }
-    .hdr-left p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+    .hdr-left { display: flex; align-items: center; gap: 10px; }
+    .menu-toggle { display: none; }
+    .hdr-title { margin: 0; font-size: 18px; font-weight: 800; }
+    .hdr-sub { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
     .hdr-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .ls-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 11px;
-      border-radius: 999px;
-      background: #ecfdf5;
-      color: #047857;
-      border: 1px solid #a7f3d0;
-      font-size: 12px;
-      font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: 999px;
+      background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;
+      font-size: 12px; font-weight: 700;
     }
     .ls-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; }
     button, input, select {
-      font-family: inherit;
-      font-size: 13px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: var(--card);
-      color: var(--ink);
-      padding: 8px 12px;
+      font-family: inherit; font-size: 12.5px; border-radius: 9px;
+      border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 8px 12px;
     }
     button { cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
     button:hover:not(:disabled) { border-color: #94a3b8; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.dark { background: var(--primary); color: #fff; border-color: var(--primary); }
     button.danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
-    .container { max-width: 1280px; margin: 0 auto; padding: 20px 24px 48px; }
-    .bar-top {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-    .nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    .container { max-width: 1260px; width: 100%; margin: 0 auto; padding: 18px 22px 44px; }
+    .bar-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .nav { display: flex; flex-wrap: wrap; gap: 7px; }
     .nav button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .proj-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 14px;
-      margin-bottom: 18px;
-    }
+    .proj-box { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .kpi {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
+      background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+      padding: 16px; display: flex; justify-content: space-between; align-items: flex-start;
     }
-    .kpi .label { font-size: 13px; color: var(--muted); font-weight: 500; }
-    .kpi .val { font-size: 25px; font-weight: 700; margin-top: 8px; }
-    .kpi .sub { font-size: 12px; color: var(--good); margin-top: 6px; font-weight: 600; }
-    .kpi .sub.muted { color: var(--muted); font-weight: 500; }
+    .kpi .label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    .kpi .val { font-size: 24px; font-weight: 800; margin-top: 6px; }
+    .kpi .sub { font-size: 11.5px; color: var(--accent); margin-top: 6px; font-weight: 600; }
+    .kpi .sub.muted { color: var(--muted); }
     .icon-box {
-      width: 38px; height: 38px; border-radius: 10px;
-      display: grid; place-items: center; font-size: 17px;
-      background: #ecfdf5; color: var(--good);
+      width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; font-size: 16px;
+      background: #ecfdf5; color: var(--accent);
     }
     .icon-box.blue { background: #eff6ff; color: #2563eb; }
     .icon-box.amber { background: #fffbeb; color: #d97706; }
     .icon-box.indigo { background: #eef2ff; color: #4f46e5; }
-    .panel {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 20px;
-      margin-bottom: 18px;
-    }
-    .panel-head {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .panel-head h2 { margin: 0; font-size: 16px; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+    .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .panel-head h2 { margin: 0; font-size: 15.5px; }
     .panel-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
-    canvas { width: 100%; height: 310px; display: block; }
+    canvas { width: 100%; height: 300px; display: block; }
     .legend { display: flex; justify-content: center; gap: 18px; font-size: 12px; color: var(--muted); margin-top: 8px; }
     .legend span { display: inline-flex; align-items: center; gap: 6px; }
     .dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
     .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
     .toolbar-l { display: flex; flex-wrap: wrap; gap: 8px; }
-    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 11px 13px; border-bottom: 1px solid var(--line); text-align: left; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; }
     th { background: #f8fafc; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
     .badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
     .b-good { background: #dcfce7; color: #166534; }
     .b-warn { background: #fef3c7; color: #92400e; }
     .b-na { background: #e2e8f0; color: #334155; }
-    .drawer-bg {
-      position: fixed; inset: 0; background: rgba(15,23,42,0.35);
-      display: none; z-index: 40;
-    }
-    .drawer-bg.open { display: block; }
-    .drawer {
-      position: fixed; top: 0; left: 0; bottom: 0; width: 320px; max-width: 90vw;
-      background: var(--card); border-right: 1px solid var(--line);
-      padding: 20px; display: flex; flex-direction: column; gap: 12px; z-index: 45;
-      transform: translateX(-100%); transition: transform 0.2s ease;
-    }
-    .drawer.open { transform: translateX(0); }
-    .drawer-list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
-    .drawer-item {
-      display: flex; flex-direction: column; align-items: stretch; gap: 6px;
-      width: 100%; text-align: left; padding: 10px 12px;
-    }
-    .drawer-item.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .drawer-item-top { display: flex; justify-content: space-between; width: 100%; font-size: 13px; font-weight: 600; }
-    .pbar { height: 6px; border-radius: 999px; background: rgba(148,163,184,0.28); overflow: hidden; width: 100%; }
-    .pbar > i { display: block; height: 100%; background: var(--good); border-radius: 999px; }
-    .drawer-sep { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
     .modal-bg {
       position: fixed; inset: 0; background: rgba(15,23,42,0.45);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
     .modal-bg.open { display: flex; }
-    .modal {
-      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-      width: 100%; max-width: 540px; padding: 20px;
-    }
+    .modal { background: var(--card); border: 1px solid var(--line); border-radius: 12px; width: 100%; max-width: 540px; padding: 20px; }
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
     .form-grid .full { grid-column: 1 / -1; }
     label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
-    .print-only { display: none; }
+    .backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.35); z-index: 25; }
+    @media (max-width: 900px) {
+      .menu-toggle { display: inline-flex; }
+      .sidebar { position: fixed; left: -280px; transition: left 0.2s ease; }
+      .sidebar.open { left: 0; }
+      .backdrop.open { display: block; }
+    }
     @media print {
-      header, .bar-top, .toolbar, .drawer, .drawer-bg, .modal-bg, th:last-child, td:last-child, .panel-head button {
-        display: none !important;
-      }
+      .sidebar, header, .bar-top, .toolbar, th:last-child, td:last-child, .panel-head button { display: none !important; }
       body { background: #fff; }
       .container { max-width: 100%; padding: 0; }
-      .panel, .kpi { break-inside: avoid; border: 1px solid #cbd5e1; }
-      .print-only { display: block; margin-bottom: 16px; border-bottom: 2px solid #0f172a; padding-bottom: 10px; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="hdr-left">
-      <button onclick="toggleDrawer(true)" title="Buka Menu Proyek">☰</button>
-      <div>
-        <h1>Studio Haan BQ — Dashboard Overview</h1>
-        <p id="projSubtitle">Proyek Pembangunan &amp; Interior RS Mitra Harmoni — Data Publikasi / Contoh Standar</p>
+  <div class="backdrop" id="backdrop" onclick="toggleSide(false)"></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-title">STUDIO HAAN BQ</div>
+        <div class="brand-sub">Multi-Project Control System</div>
       </div>
-    </div>
-    <div class="hdr-right">
-      <span class="ls-pill"><i class="ls-dot"></i>LocalStorage Aktif</span>
-      <button onclick="openModal('row')">+ Input Data</button>
-      <button onclick="window.print()">🖨 Cetak / PDF</button>
-      <button class="dark" onclick="exportAllExcel()">⬇ Download .xlsx</button>
-    </div>
-  </header>
-
-  <div class="drawer-bg" id="drawerBg" onclick="toggleDrawer(false)"></div>
-  <aside class="drawer" id="drawer">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <strong>Studio Haan BQ</strong>
-      <button onclick="toggleDrawer(false)">✕</button>
-    </div>
-    <div style="font-size:12px;color:var(--muted);">Daftar Dashboard Proyek</div>
-    <div class="drawer-list" id="drawerProjects"></div>
-    <hr class="drawer-sep" />
-    <button onclick="toggleDrawer(false); openModal('project')">+ Proyek Baru</button>
-    <button onclick="document.getElementById('excelImport').click()">📥 Import Excel / CSV</button>
-    <input id="excelImport" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importExcel(event)" />
-    <button onclick="exportJsonBackup()">💾 Backup JSON</button>
-    <button onclick="document.getElementById('jsonImport').click()">📂 Restore JSON</button>
-    <input id="jsonImport" type="file" accept="application/json" style="display:none" onchange="importJsonBackup(event)" />
-    <button class="danger" onclick="resetCurrentProject()">↺ Reset Proyek Aktif</button>
-  </aside>
-
-  <div class="container">
-    <div class="print-only">
-      <h1 style="margin:0;font-size:20px;">Laporan Ringkas — Studio Haan BQ</h1>
-      <p id="printMeta" style="margin:4px 0 0;font-size:12px;color:#475569;"></p>
-    </div>
-
-    <div class="bar-top">
-      <div class="nav" id="navTabs">
-        <button class="active" data-tab="overview">Overview &amp; Checklist</button>
-        <button data-tab="po">PO &amp; GRN</button>
-        <button data-tab="issues">Quick Issue &amp; PS</button>
-        <button data-tab="vendors">Vendor Tender</button>
-      </div>
-      <div class="proj-box">
-        <select id="projectSelect" onchange="switchProject(this.value)"></select>
+      <div class="side-label">Dashboard Proyek</div>
+      <div class="proj-list" id="sideProjects"></div>
+      <div class="side-actions">
         <button onclick="openModal('project')">+ Proyek Baru</button>
-        <button class="danger" id="deleteProjBtn" onclick="deleteCurrentProject()">Hapus Proyek</button>
+        <button onclick="document.getElementById('excelImport').click()">📥 Import Excel/CSV</button>
+        <input id="excelImport" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importExcel(event)" />
+        <button onclick="exportJsonBackup()">💾 Backup JSON</button>
+        <button onclick="document.getElementById('jsonImport').click()">📂 Restore JSON</button>
+        <input id="jsonImport" type="file" accept="application/json" style="display:none" onchange="importJsonBackup(event)" />
+        <button class="danger" onclick="resetCurrentProject()">↺ Reset Proyek Aktif</button>
       </div>
-    </div>
+    </aside>
 
-    <div class="kpis" id="kpiGrid"></div>
-
-    <div class="panel" id="chartPanel">
-      <div class="panel-head">
-        <div>
-          <h2>Progress Checklist per Kategori Pekerjaan</h2>
-          <p>Jumlah item Baik (B) dibanding Kurang (K) &amp; Belum Dicek (nilai 0 untuk kategori kosong)</p>
+    <div class="main-area">
+      <header>
+        <div class="hdr-left">
+          <button class="menu-toggle" onclick="toggleSide(true)">☰</button>
+          <div>
+            <h1 class="hdr-title">Dashboard Overview</h1>
+            <p class="hdr-sub" id="projSubtitle">Proyek Pembangunan &amp; Interior RS Mitra Harmoni — Data Publikasi / Contoh Standar</p>
+          </div>
         </div>
-        <button onclick="exportChecklistExcel()">📄 Export</button>
-      </div>
-      <canvas id="chartCanvas" width="1180" height="310"></canvas>
-      <div class="legend">
-        <span><i class="dot" style="background:var(--good)"></i>Baik (B)</span>
-        <span><i class="dot" style="background:var(--warn)"></i>Kurang (K)</span>
-        <span><i class="dot" style="background:var(--na)"></i>Belum / N/A</span>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="toolbar">
-        <div class="toolbar-l">
-          <input id="q" placeholder="Cari kategori, item, PIC, status..." oninput="renderTable()" />
-          <select id="catSel" onchange="renderTable()">
-            <option value="">Semua Kategori</option>
-          </select>
-          <select id="statusSel" onchange="renderTable()">
-            <option value="">Semua Status</option>
-            <option value="B">Baik (B)</option>
-            <option value="K">Kurang (K)</option>
-            <option value="BELUM">Belum / N/A</option>
-            <option value="OPEN">OPEN</option>
-            <option value="CLOSE">CLOSE</option>
-          </select>
+        <div class="hdr-right">
+          <span class="ls-pill"><i class="ls-dot"></i>LocalStorage Aktif</span>
+          <button onclick="openModal('row')">+ Input Data</button>
+          <button onclick="window.print()">🖨 Cetak</button>
+          <button class="dark" onclick="exportAllExcel()">⬇ Download .xlsx</button>
         </div>
-        <div id="countLbl" style="font-size:12px;color:var(--muted);align-self:center;"></div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead id="thead"></thead>
-          <tbody id="tbody"></tbody>
-        </table>
+      </header>
+
+      <div class="container">
+        <div class="bar-top">
+          <div class="nav" id="navTabs">
+            <button class="active" data-tab="overview">Overview &amp; Checklist</button>
+            <button data-tab="po">PO &amp; GRN</button>
+            <button data-tab="issues">Quick Issue &amp; PS</button>
+            <button data-tab="vendors">Vendor Tender</button>
+          </div>
+          <div class="proj-box">
+            <select id="projectSelect" onchange="switchProject(this.value)"></select>
+            <button onclick="openModal('project')">+ Proyek Baru</button>
+            <button class="danger" id="deleteProjBtn" onclick="deleteCurrentProject()">Hapus Proyek</button>
+          </div>
+        </div>
+
+        <div class="kpis" id="kpiGrid"></div>
+
+        <div class="panel" id="chartPanel">
+          <div class="panel-head">
+            <div>
+              <h2>Progress Checklist per Kategori Pekerjaan</h2>
+              <p>Jumlah item Baik (B) dibanding Kurang (K) &amp; Belum Dicek</p>
+            </div>
+            <button onclick="exportChecklistExcel()">📄 Export</button>
+          </div>
+          <canvas id="chartCanvas" width="1180" height="300"></canvas>
+          <div class="legend">
+            <span><i class="dot" style="background:var(--accent)"></i>Baik (B)</span>
+            <span><i class="dot" style="background:var(--warn)"></i>Kurang (K)</span>
+            <span><i class="dot" style="background:var(--na)"></i>Belum / N/A</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="toolbar">
+            <div class="toolbar-l">
+              <input id="q" placeholder="Cari kategori, item, PIC, status..." oninput="renderTable()" />
+              <select id="catSel" onchange="renderTable()"><option value="">Semua Kategori</option></select>
+              <select id="statusSel" onchange="renderTable()">
+                <option value="">Semua Status</option>
+                <option value="B">Baik (B)</option>
+                <option value="K">Kurang (K)</option>
+                <option value="BELUM">Belum / N/A</option>
+                <option value="OPEN">OPEN</option>
+                <option value="CLOSE">CLOSE</option>
+              </select>
+            </div>
+            <div id="countLbl" style="font-size:12px;color:var(--muted);align-self:center;"></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead id="thead"></thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -302,7 +269,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'studio_haan_bq_projects_v1';
+    const STORAGE_KEY = 'studio_haan_bq_projects_v2';
     const PRIMARY_PROJECT = 'RS Mitra Harmoni';
     const CATEGORIES = [
       'Scaffolding','Struktur','Arsitektur-Interior','Arsitektur Khusus','Exterior-Landscape',
@@ -367,147 +334,96 @@
     };
 
     let store = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || structuredClone(DEFAULT_STORE);
-    let tab = 'overview';
-    let modalMode = 'row';
-    let editId = null;
+    let tab = 'overview', modalMode = 'row', editId = null;
 
     function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }
     function curProj() { return store.projects[store.activeProject]; }
     function datasetKey() { return tab === 'overview' ? 'checklist' : tab; }
-
-    function projectPct(proj) {
-      const total = proj.checklist.length;
-      if (!total) return 0;
-      const good = proj.checklist.filter(x => x.status === 'B').length;
-      return Math.round((good / total) * 100);
+    function toggleSide(open) {
+      document.getElementById('sidebar').classList.toggle('open', open);
+      document.getElementById('backdrop').classList.toggle('open', open);
+    }
+    function projectPct(p) {
+      if (!p.checklist.length) return 0;
+      return Math.round((p.checklist.filter(x => x.status === 'B').length / p.checklist.length) * 100);
     }
 
-    function toggleDrawer(open) {
-      document.getElementById('drawer').classList.toggle('open', open);
-      document.getElementById('drawerBg').classList.toggle('open', open);
-    }
-
-    function renderCategoryFilter() {
-      const catSel = document.getElementById('catSel');
-      const show = (tab === 'overview' || tab === 'vendors');
-      catSel.style.display = show ? 'inline-block' : 'none';
-      const prev = catSel.value;
-      catSel.innerHTML = `<option value="">Semua Kategori</option>` +
-        CATEGORIES.map(c => `<option value="${c}" ${prev === c ? 'selected' : ''}>${c}</option>`).join('');
-    }
-
-    function renderProjectSelect() {
+    function renderProjects() {
       const names = Object.keys(store.projects);
       if (!store.projects[store.activeProject]) store.activeProject = names[0] || PRIMARY_PROJECT;
-      const sel = document.getElementById('projectSelect');
-      sel.innerHTML = names
-        .map(name => `<option value="${name}" ${name === store.activeProject ? 'selected' : ''}>${name}</option>`)
-        .join('');
+      document.getElementById('projectSelect').innerHTML = names
+        .map(n => `<option value="${n}" ${n === store.activeProject ? 'selected' : ''}>${n}</option>`).join('');
       document.getElementById('projSubtitle').textContent = curProj().subtitle;
-      document.getElementById('printMeta').textContent = `${store.activeProject} (${curProj().code}) • Dicetak ${new Date().toLocaleString('id-ID')}`;
       document.getElementById('deleteProjBtn').disabled = store.activeProject === PRIMARY_PROJECT || names.length <= 1;
-
-      document.getElementById('drawerProjects').innerHTML = names.map(name => {
-        const pct = projectPct(store.projects[name]);
-        return `
-          <button class="drawer-item ${name === store.activeProject ? 'active' : ''}" onclick="switchProject('${name.replace(/'/g, "\\'")}'); toggleDrawer(false);">
-            <div class="drawer-item-top"><span>${name}</span><span>${pct}% • ${store.projects[name].code}</span></div>
-            <div class="pbar"><i style="width:${pct}%"></i></div>
-          </button>
-        `;
+      document.getElementById('sideProjects').innerHTML = names.map(n => {
+        const pct = projectPct(store.projects[n]);
+        return `<button class="proj-btn ${n === store.activeProject ? 'active' : ''}" onclick="switchProject('${n.replace(/'/g,"\\'")}'); toggleSide(false);">
+          <div class="proj-row"><span>${n}</span><span>${pct}%</span></div>
+          <div class="pbar"><i style="width:${pct}%"></i></div>
+        </button>`;
       }).join('');
     }
 
-    function switchProject(name) {
-      store.activeProject = name;
-      persist();
-      renderAll();
-    }
+    function switchProject(name) { store.activeProject = name; persist(); renderAll(); }
 
     function resetCurrentProject() {
-      if (!confirm(`Reset data "${store.activeProject}" ke bawaan?`)) return;
+      if (!confirm(`Reset "${store.activeProject}" ke bawaan?`)) return;
       const base = DEFAULT_STORE.projects[store.activeProject] || makeProjectTemplate('BQ', `Studio Haan BQ — ${store.activeProject}`, 15000000);
       store.projects[store.activeProject] = structuredClone(base);
-      persist();
-      toggleDrawer(false);
-      renderAll();
+      persist(); renderAll();
     }
 
     function deleteCurrentProject() {
-      if (store.activeProject === PRIMARY_PROJECT) return;
-      if (!confirm(`Hapus proyek "${store.activeProject}"?`)) return;
+      if (store.activeProject === PRIMARY_PROJECT || !confirm(`Hapus proyek "${store.activeProject}"?`)) return;
       delete store.projects[store.activeProject];
       store.activeProject = PRIMARY_PROJECT;
-      persist();
-      renderAll();
+      persist(); renderAll();
     }
 
     function exportJsonBackup() {
-      const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' }));
       a.download = 'STUDIO-HAAN-BQ-BACKUP.json';
       a.click();
-      URL.revokeObjectURL(url);
     }
 
     function importJsonBackup(e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
         try {
-          const parsed = JSON.parse(reader.result);
-          if (!parsed?.projects || typeof parsed.projects !== 'object') throw new Error('Format JSON tidak valid');
-          store = parsed;
-          if (!store.projects[store.activeProject]) store.activeProject = Object.keys(store.projects)[0];
-          persist();
-          toggleDrawer(false);
-          renderAll();
-        } catch (err) {
-          alert('Gagal import JSON: ' + err.message);
-        }
+          const parsed = JSON.parse(r.result);
+          if (!parsed?.projects) throw new Error('Format tidak valid');
+          store = parsed; persist(); renderAll();
+        } catch (err) { alert('Gagal import JSON: ' + err.message); }
       };
-      reader.readAsText(file);
-      e.target.value = '';
+      r.readAsText(f); e.target.value = '';
     }
 
     function importExcel(e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = evt => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = evt => {
         try {
           const wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
-          const sheet = wb.Sheets[wb.SheetNames[0]];
-          const rows = XLSX.utils.sheet_to_json(sheet);
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
           if (!rows.length) throw new Error('Sheet kosong');
           const key = datasetKey();
-          const cleaned = rows.map((r, i) => ({
-            id: Number(r.id) || (i + 1),
-            ...r,
-            ...(r.nilai !== undefined ? { nilai: Number(r.nilai) || 0 } : {}),
-            ...(r.ruangan_monitored !== undefined ? { ruangan_monitored: Number(r.ruangan_monitored) || 0 } : {})
+          curProj()[key] = rows.map((x, i) => ({
+            id: Number(x.id) || (i + 1), ...x,
+            ...(x.nilai !== undefined ? { nilai: Number(x.nilai) || 0 } : {}),
+            ...(x.ruangan_monitored !== undefined ? { ruangan_monitored: Number(x.ruangan_monitored) || 0 } : {})
           }));
-          curProj()[key] = cleaned;
-          persist();
-          toggleDrawer(false);
-          renderAll();
-          alert(`Berhasil import ${cleaned.length} baris ke tab ${tab.toUpperCase()}.`);
-        } catch (err) {
-          alert('Gagal import Excel/CSV: ' + err.message);
-        }
+          persist(); renderAll(); alert(`Import ${rows.length} baris berhasil.`);
+        } catch (err) { alert('Gagal import Excel: ' + err.message); }
       };
-      reader.readAsArrayBuffer(file);
-      e.target.value = '';
+      r.readAsArrayBuffer(f); e.target.value = '';
     }
 
     document.querySelectorAll('#navTabs button').forEach(b => {
       b.onclick = () => {
         document.querySelectorAll('#navTabs button').forEach(x => x.classList.remove('active'));
-        b.classList.add('active');
-        tab = b.dataset.tab;
+        b.classList.add('active'); tab = b.dataset.tab;
         document.getElementById('chartPanel').style.display = tab === 'overview' ? 'block' : 'none';
         renderAll();
       };
@@ -515,16 +431,14 @@
 
     function renderKPIs() {
       const p = curProj();
-      const totalItems = p.checklist.length;
-      const filled = p.checklist.filter(x => x.status !== 'BELUM').length;
+      const total = p.checklist.length, filled = p.checklist.filter(x => x.status !== 'BELUM').length;
       const good = p.checklist.filter(x => x.status === 'B').length;
       const totalPo = p.po.reduce((a,b) => a + Number(b.nilai || 0), 0);
       const openIss = p.issues.filter(x => x.status === 'OPEN').length;
       const closeIss = p.issues.filter(x => x.status === 'CLOSE').length;
       const rooms = p.vendors.reduce((a,b) => a + Number(b.ruangan_monitored || 0), 0);
-
       document.getElementById('kpiGrid').innerHTML = `
-        <div class="kpi"><div><div class="label">Jenis Pekerjaan (JP)</div><div class="val">${CATEGORIES.length}</div><div class="sub">${filled} / ${totalItems} item terisi (${good} Baik)</div></div><div class="icon-box">📋</div></div>
+        <div class="kpi"><div><div class="label">Jenis Pekerjaan (JP)</div><div class="val">${CATEGORIES.length}</div><div class="sub">${filled} / ${total} item terisi (${good} Baik)</div></div><div class="icon-box">📋</div></div>
         <div class="kpi"><div><div class="label">Total Nilai PO</div><div class="val">Rp ${totalPo.toLocaleString('id-ID')}</div><div class="sub muted">${p.po.length} PO • ${p.po.filter(x=>String(x.grn).startsWith('GRN')).length} Catatan GRN</div></div><div class="icon-box blue">🛒</div></div>
         <div class="kpi"><div><div class="label">Quick Issue &amp; PS</div><div class="val">${openIss} <span style="color:#d97706;font-size:18px;">Open</span></div><div class="sub">${closeIss} tiket Closed</div></div><div class="icon-box amber">⚠</div></div>
         <div class="kpi"><div><div class="label">Vendor Tender</div><div class="val">${p.vendors.length}</div><div class="sub muted">${rooms} Ruangan dimonitor</div></div><div class="icon-box indigo">🏢</div></div>
@@ -532,150 +446,73 @@
     }
 
     function drawChart() {
-      const p = curProj();
-      const canvas = document.getElementById('chartCanvas');
-      const ctx = canvas.getContext('2d');
-      const W = canvas.width, H = canvas.height;
-      ctx.clearRect(0,0,W,H);
-      const padL = 42, padR = 16, padT = 18, padB = 78;
-      const plotW = W - padL - padR, plotH = H - padT - padB;
-
+      const p = curProj(), c = document.getElementById('chartCanvas'), ctx = c.getContext('2d');
+      const W = c.width, H = c.height; ctx.clearRect(0,0,W,H);
+      const padL = 42, padR = 16, padT = 18, padB = 76, plotW = W - padL - padR, plotH = H - padT - padB;
       const stats = CATEGORIES.map(cat => {
         const list = p.checklist.filter(x => x.kategori === cat);
-        return {
-          cat,
-          b: list.filter(x => x.status === 'B').length,
-          k: list.filter(x => x.status === 'K').length,
-          n: list.filter(x => x.status === 'BELUM').length
-        };
+        return { cat, b: list.filter(x=>x.status==='B').length, k: list.filter(x=>x.status==='K').length, n: list.filter(x=>x.status==='BELUM').length };
       });
       const maxVal = Math.max(7, ...stats.map(s => s.b + s.k + s.n));
-
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.fillStyle = '#64748b';
-      ctx.font = '12px Inter, sans-serif';
+      ctx.strokeStyle = '#e2e8f0'; ctx.fillStyle = '#64748b'; ctx.font = '12px Inter, sans-serif';
       for (let i = 0; i <= maxVal; i++) {
         const y = padT + plotH - (i / maxVal) * plotH;
-        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-        ctx.fillText(String(i), 12, y + 4);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke(); ctx.fillText(String(i), 12, y + 4);
       }
-
-      const slot = plotW / stats.length;
-      const barW = Math.min(34, slot * 0.56);
+      const slot = plotW / stats.length, barW = Math.min(34, slot * 0.56);
       stats.forEach((s, idx) => {
-        const x = padL + idx * slot + (slot - barW) / 2;
-        let curY = padT + plotH;
-        const drawSeg = (val, color) => {
-          if (!val) return;
-          const h = (val / maxVal) * plotH;
-          curY -= h;
-          ctx.fillStyle = color;
-          ctx.fillRect(x, curY, barW, h);
-        };
-        drawSeg(s.b, '#0f9d8a');
-        drawSeg(s.k, '#f59e0b');
-        drawSeg(s.n, '#cbd5e1');
-
-        ctx.save();
-        ctx.translate(x + barW / 2, padT + plotH + 10);
-        ctx.rotate(-0.62);
-        ctx.fillStyle = '#475569';
-        ctx.font = '11px Inter, sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText(s.cat, 0, 0);
-        ctx.restore();
+        const x = padL + idx * slot + (slot - barW) / 2; let y = padT + plotH;
+        [[s.b,'#0f9d8a'],[s.k,'#f59e0b'],[s.n,'#cbd5e1']].forEach(([v,col]) => {
+          if (!v) return; const h = (v / maxVal) * plotH; y -= h; ctx.fillStyle = col; ctx.fillRect(x, y, barW, h);
+        });
+        ctx.save(); ctx.translate(x + barW/2, padT + plotH + 10); ctx.rotate(-0.62);
+        ctx.fillStyle = '#475569'; ctx.font = '11px Inter, sans-serif'; ctx.textAlign = 'right'; ctx.fillText(s.cat, 0, 0); ctx.restore();
       });
     }
 
     const COLS = {
-      overview: [
-        { k:'kategori', l:'Kategori', type:'cat' },
-        { k:'item', l:'Item Checklist' },
-        { k:'pic', l:'PIC' },
-        { k:'status', l:'Status', type:'status_check' },
-        { k:'catatan', l:'Catatan' }
-      ],
-      po: [
-        { k:'no_po', l:'No PO' },
-        { k:'vendor', l:'Vendor' },
-        { k:'nilai', l:'Nilai PO', type:'num' },
-        { k:'grn', l:'GRN' },
-        { k:'status', l:'Status', type:'status_oc' }
-      ],
-      issues: [
-        { k:'area', l:'Area' },
-        { k:'deskripsi', l:'Issue / PS' },
-        { k:'status', l:'Status', type:'status_oc' }
-      ],
-      vendors: [
-        { k:'nama', l:'Vendor' },
-        { k:'kategori', l:'Kategori', type:'cat' },
-        { k:'ruangan_monitored', l:'Ruangan', type:'num' },
-        { k:'status', l:'Status', type:'status_oc' }
-      ]
+      overview: [{k:'kategori',l:'Kategori',t:'cat'},{k:'item',l:'Item Checklist'},{k:'pic',l:'PIC'},{k:'status',l:'Status',t:'sc'},{k:'catatan',l:'Catatan'}],
+      po: [{k:'no_po',l:'No PO'},{k:'vendor',l:'Vendor'},{k:'nilai',l:'Nilai PO',t:'num'},{k:'grn',l:'GRN'},{k:'status',l:'Status',t:'so'}],
+      issues: [{k:'area',l:'Area'},{k:'deskripsi',l:'Issue / PS'},{k:'status',l:'Status',t:'so'}],
+      vendors: [{k:'nama',l:'Vendor'},{k:'kategori',l:'Kategori',t:'cat'},{k:'ruangan_monitored',l:'Ruangan',t:'num'},{k:'status',l:'Status',t:'so'}]
     };
 
+    function renderCatFilter() {
+      const sel = document.getElementById('catSel');
+      sel.style.display = (tab === 'overview' || tab === 'vendors') ? 'inline-block' : 'none';
+      const prev = sel.value;
+      sel.innerHTML = '<option value="">Semua Kategori</option>' + CATEGORIES.map(c => `<option value="${c}" ${prev===c?'selected':''}>${c}</option>`).join('');
+    }
+
     function renderTable() {
-      const key = datasetKey();
-      const q = document.getElementById('q').value.toLowerCase().trim();
-      const cat = document.getElementById('catSel').value;
-      const st = document.getElementById('statusSel').value;
-      const rows = curProj()[key].filter(r => {
-        const okQ = !q || JSON.stringify(r).toLowerCase().includes(q);
-        const okC = !cat || r.kategori === cat;
-        const okS = !st || String(r.status).toUpperCase().includes(st);
-        return okQ && okC && okS;
-      });
+      const key = datasetKey(), q = document.getElementById('q').value.toLowerCase().trim();
+      const cat = document.getElementById('catSel').value, st = document.getElementById('statusSel').value;
+      const rows = curProj()[key].filter(r => (!q || JSON.stringify(r).toLowerCase().includes(q)) && (!cat || r.kategori === cat) && (!st || String(r.status).toUpperCase().includes(st)));
       const cols = COLS[tab];
       document.getElementById('thead').innerHTML = `<tr>${cols.map(c=>`<th>${c.l}</th>`).join('')}<th>Aksi</th></tr>`;
-      document.getElementById('tbody').innerHTML = rows.map(r => `
-        <tr>
-          ${cols.map(c => {
-            const v = r[c.k] ?? '';
-            if (c.k === 'nilai') return `<td>Rp ${Number(v).toLocaleString('id-ID')}</td>`;
-            if (c.k === 'status') {
-              const cls = (v === 'B' || v === 'CLOSE') ? 'b-good' : (v === 'K' || v === 'OPEN') ? 'b-warn' : 'b-na';
-              return `<td><span class="badge ${cls}">${v}</span></td>`;
-            }
-            return `<td>${v}</td>`;
-          }).join('')}
-          <td style="white-space:nowrap;">
-            <button onclick="openModal('row', ${r.id})">Edit</button>
-            <button class="danger" onclick="delRow(${r.id})">Hapus</button>
-          </td>
-        </tr>
-      `).join('') || `<tr><td colspan="${cols.length+1}" style="text-align:center;color:var(--muted)">Tidak ada data</td></tr>`;
+      document.getElementById('tbody').innerHTML = rows.map(r => `<tr>${cols.map(c => {
+        const v = r[c.k] ?? '';
+        if (c.k === 'nilai') return `<td>Rp ${Number(v).toLocaleString('id-ID')}</td>`;
+        if (c.k === 'status') return `<td><span class="badge ${(v==='B'||v==='CLOSE')?'b-good':(v==='K'||v==='OPEN')?'b-warn':'b-na'}">${v}</span></td>`;
+        return `<td>${v}</td>`;
+      }).join('')}<td style="white-space:nowrap;"><button onclick="openModal('row',${r.id})">Edit</button> <button class="danger" onclick="delRow(${r.id})">Hapus</button></td></tr>`).join('') || `<tr><td colspan="${cols.length+1}" style="text-align:center;color:var(--muted)">Tidak ada data</td></tr>`;
       document.getElementById('countLbl').textContent = `${rows.length} baris`;
     }
 
-    function openModal(mode = 'row', id = null) {
-      modalMode = mode;
-      editId = id;
+    function openModal(mode='row', id=null) {
+      modalMode = mode; editId = id;
       if (mode === 'project') {
         document.getElementById('modalTitle').textContent = 'Tambah Dashboard Proyek Baru';
-        document.getElementById('fields').innerHTML = `
-          <label class="full">Nama Proyek<input name="name" placeholder="Contoh: Proyek BQ Lt 5" required /></label>
-          <label>Kode BQ<input name="code" value="BQ" required /></label>
-          <label>Nilai PO Awal<input name="poBase" type="number" min="0" value="15000000" required /></label>
-        `;
+        document.getElementById('fields').innerHTML = `<label class="full">Nama Proyek<input name="name" required /></label><label>Kode BQ<input name="code" value="BQ" required /></label><label>Nilai PO Awal<input name="poBase" type="number" min="0" value="15000000" required /></label>`;
       } else {
-        const key = datasetKey();
-        const cols = COLS[tab];
-        const cur = id ? curProj()[key].find(x => x.id === id) : {};
+        const cols = COLS[tab], cur = id ? curProj()[datasetKey()].find(x => x.id === id) : {};
         document.getElementById('modalTitle').textContent = id ? 'Edit Data' : 'Input Data Baru';
         document.getElementById('fields').innerHTML = cols.map(c => {
-          const val = cur?.[c.k] ?? '';
-          if (c.type === 'cat') {
-            return `<label>${c.l}<select name="${c.k}" required>${CATEGORIES.map(x => `<option value="${x}" ${val===x?'selected':''}>${x}</option>`).join('')}</select></label>`;
-          }
-          if (c.type === 'status_check') {
-            return `<label>${c.l}<select name="${c.k}" required>${['B','K','BELUM'].map(x => `<option value="${x}" ${val===x?'selected':''}>${x}</option>`).join('')}</select></label>`;
-          }
-          if (c.type === 'status_oc') {
-            return `<label>${c.l}<select name="${c.k}" required>${['OPEN','CLOSE'].map(x => `<option value="${x}" ${val===x?'selected':''}>${x}</option>`).join('')}</select></label>`;
-          }
-          const inputType = c.type === 'num' ? 'number' : 'text';
-          return `<label class="${c.k === 'deskripsi' || c.k === 'catatan' ? 'full' : ''}">${c.l}<input type="${inputType}" ${c.type==='num'?'min="0"':''} name="${c.k}" value="${val}" required /></label>`;
+          const v = cur?.[c.k] ?? '';
+          if (c.t==='cat') return `<label>${c.l}<select name="${c.k}">${CATEGORIES.map(x=>`<option value="${x}" ${v===x?'selected':''}>${x}</option>`).join('')}</select></label>`;
+          if (c.t==='sc') return `<label>${c.l}<select name="${c.k}">${['B','K','BELUM'].map(x=>`<option value="${x}" ${v===x?'selected':''}>${x}</option>`).join('')}</select></label>`;
+          if (c.t==='so') return `<label>${c.l}<select name="${c.k}">${['OPEN','CLOSE'].map(x=>`<option value="${x}" ${v===x?'selected':''}>${x}</option>`).join('')}</select></label>`;
+          return `<label class="${(c.k==='deskripsi'||c.k==='catatan')?'full':''}">${c.l}<input type="${c.t==='num'?'number':'text'}" ${c.t==='num'?'min="0"':''} name="${c.k}" value="${v}" required /></label>`;
         }).join('');
       }
       document.getElementById('modalBg').classList.add('open');
@@ -683,53 +520,78 @@
     function closeModal() { document.getElementById('modalBg').classList.remove('open'); editId = null; }
 
     function saveData(e) {
-      e.preventDefault();
-      const obj = Object.fromEntries(new FormData(e.target).entries());
+      e.preventDefault(); const obj = Object.fromEntries(new FormData(e.target).entries());
       if (modalMode === 'project') {
         const name = obj.name.trim();
-        store.projects[name] = makeProjectTemplate(
-          obj.code.trim().toUpperCase() || 'BQ',
-          `Studio Haan BQ — Dashboard Terpisah ${name}`,
-          Number(obj.poBase) || 0
-        );
-        store.activeProject = name;
-        persist(); closeModal(); renderAll();
-        return;
+        store.projects[name] = makeProjectTemplate((obj.code||'BQ').toUpperCase(), `Studio Haan BQ — Dashboard Terpisah ${name}`, Number(obj.poBase)||0);
+        store.activeProject = name; persist(); closeModal(); renderAll(); return;
       }
       const key = datasetKey();
       if (obj.nilai !== undefined) obj.nilai = Number(obj.nilai) || 0;
       if (obj.ruangan_monitored !== undefined) obj.ruangan_monitored = Number(obj.ruangan_monitored) || 0;
       const list = curProj()[key];
-      if (editId) curProj()[key] = list.map(x => x.id === editId ? { ...x, ...obj } : x);
-      else {
-        const next = Math.max(0, ...list.map(x => x.id || 0)) + 1;
-        list.push({ id: next, ...obj });
-      }
+      curProj()[key] = editId ? list.map(x => x.id === editId ? { ...x, ...obj } : x) : [...list, { id: Math.max(0,...list.map(x=>x.id||0))+1, ...obj }];
       persist(); closeModal(); renderAll();
     }
 
-    function delRow(id) {
-      const key = datasetKey();
-      curProj()[key] = curProj()[key].filter(x => x.id !== id);
-      persist(); renderAll();
-    }
+    function delRow(id) { const k = datasetKey(); curProj()[k] = curProj()[k].filter(x => x.id !== id); persist(); renderAll(); }
+
+    function setCols(ws, widths) { ws['!cols'] = widths.map(w => ({ wch: w })); }
 
     function exportChecklistExcel() {
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(curProj().checklist), 'Checklist');
-      XLSX.writeFile(wb, `STUDIO-HAAN-BQ-${curProj().code}-CHECKLIST.xlsx`);
+      const p = curProj(), wb = XLSX.utils.book_new();
+      const rows = [
+        ['STUDIO HAAN BQ — LAPORAN CHECKLIST'],
+        ['Proyek', store.activeProject, 'Kode', p.code, 'Tanggal', new Date().toLocaleDateString('id-ID')],
+        [],
+        ['ID','Kategori','Item Checklist','PIC','Status','Catatan'],
+        ...p.checklist.map(r => [r.id, r.kategori, r.item, r.pic, r.status, r.catatan])
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      setCols(ws, [6, 24, 30, 18, 10, 28]);
+      XLSX.utils.book_append_sheet(wb, ws, 'Checklist');
+      XLSX.writeFile(wb, `STUDIO-HAAN-BQ-${p.code}-CHECKLIST.xlsx`);
     }
 
     function exportAllExcel() {
-      const p = curProj();
-      const wb = XLSX.utils.book_new();
-      ['checklist','po','issues','vendors'].forEach(k => {
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(p[k]), k.slice(0, 31));
-      });
+      const p = curProj(), wb = XLSX.utils.book_new();
+      const totalPo = p.po.reduce((a,b)=>a+Number(b.nilai||0),0);
+      const sumWs = XLSX.utils.aoa_to_sheet([
+        ['STUDIO HAAN BQ — MASTER REPORT'],
+        ['Proyek', store.activeProject],
+        ['Kode', p.code],
+        ['Tanggal Export', new Date().toLocaleString('id-ID')],
+        [],
+        ['Ringkasan KPI','Nilai'],
+        ['Total Item Checklist', p.checklist.length],
+        ['Checklist Baik (B)', p.checklist.filter(x=>x.status==='B').length],
+        ['Total Nilai PO (Rp)', totalPo],
+        ['Issue OPEN', p.issues.filter(x=>x.status==='OPEN').length],
+        ['Vendor Tender', p.vendors.length]
+      ]);
+      setCols(sumWs, [28, 36]);
+      XLSX.utils.book_append_sheet(wb, sumWs, 'Ringkasan');
+
+      const chkWs = XLSX.utils.aoa_to_sheet([['ID','Kategori','Item','PIC','Status','Catatan'], ...p.checklist.map(r=>[r.id,r.kategori,r.item,r.pic,r.status,r.catatan])]);
+      setCols(chkWs, [6,24,30,18,10,28]);
+      XLSX.utils.book_append_sheet(wb, chkWs, 'Checklist');
+
+      const poWs = XLSX.utils.aoa_to_sheet([['ID','No PO','Vendor','Nilai PO','GRN','Status'], ...p.po.map(r=>[r.id,r.no_po,r.vendor,Number(r.nilai||0),r.grn,r.status])]);
+      setCols(poWs, [6,16,22,18,16,10]);
+      XLSX.utils.book_append_sheet(wb, poWs, 'PO_GRN');
+
+      const issWs = XLSX.utils.aoa_to_sheet([['ID','Area','Deskripsi','Status'], ...p.issues.map(r=>[r.id,r.area,r.deskripsi,r.status])]);
+      setCols(issWs, [6,18,36,10]);
+      XLSX.utils.book_append_sheet(wb, issWs, 'Issues_PS');
+
+      const vWs = XLSX.utils.aoa_to_sheet([['ID','Vendor','Kategori','Ruangan','Status'], ...p.vendors.map(r=>[r.id,r.nama,r.kategori,Number(r.ruangan_monitored||0),r.status])]);
+      setCols(vWs, [6,26,24,10,10]);
+      XLSX.utils.book_append_sheet(wb, vWs, 'Vendor_Tender');
+
       XLSX.writeFile(wb, `STUDIO-HAAN-BQ-${p.code}-MASTER.xlsx`);
     }
 
-    function renderAll() { renderCategoryFilter(); renderProjectSelect(); renderKPIs(); drawChart(); renderTable(); }
+    function renderAll() { renderCatFilter(); renderProjects(); renderKPIs(); drawChart(); renderTable(); }
     renderAll();
   </script>
 </body>
