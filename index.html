@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio Haan BQ — Dashboard Overview</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --primary: #0f172a;
+      --good: #0f9d8a;
+      --warn: #f59e0b;
+      --na: #cbd5e1;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .hdr-left { display: flex; align-items: center; gap: 14px; }
+    .hdr-left h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .hdr-left p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+    .hdr-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .ls-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .ls-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; }
+    button, input, select {
+      font-family: inherit;
+      font-size: 13px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      padding: 9px 13px;
+    }
+    button { cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+    button:hover { border-color: #94a3b8; }
+    button.dark { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 20px 24px 48px; }
+    .bar-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nav button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .proj-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .kpi .label { font-size: 13px; color: var(--muted); font-weight: 500; }
+    .kpi .val { font-size: 26px; font-weight: 700; margin-top: 8px; }
+    .kpi .sub { font-size: 12px; color: var(--good); margin-top: 6px; font-weight: 600; }
+    .kpi .sub.muted { color: var(--muted); font-weight: 500; }
+    .icon-box {
+      width: 38px; height: 38px; border-radius: 10px;
+      display: grid; place-items: center; font-size: 17px;
+      background: #ecfdf5; color: var(--good);
+    }
+    .icon-box.blue { background: #eff6ff; color: #2563eb; }
+    .icon-box.amber { background: #fffbeb; color: #d97706; }
+    .icon-box.indigo { background: #eef2ff; color: #4f46e5; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .panel-head h2 { margin: 0; font-size: 16px; }
+    .panel-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    canvas { width: 100%; height: 310px; display: block; }
+    .legend { display: flex; justify-content: center; gap: 18px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .toolbar-l { display: flex; flex-wrap: wrap; gap: 8px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 13px; border-bottom: 1px solid var(--line); text-align: left; }
+    th { background: #f8fafc; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .b-good { background: #dcfce7; color: #166534; }
+    .b-warn { background: #fef3c7; color: #92400e; }
+    .b-na { background: #e2e8f0; color: #334155; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.45);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      width: 100%; max-width: 540px; padding: 20px;
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .form-grid .full { grid-column: 1 / -1; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hdr-left">
+      <button onclick="openModal('row')" title="Menu / Input">☰</button>
+      <div>
+        <h1>Dashboard Overview</h1>
+        <p id="projSubtitle">Proyek Pembangunan &amp; Interior RS Mitra Harmoni — Data Publikasi / Contoh Standar</p>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <span class="ls-pill"><i class="ls-dot"></i>LocalStorage Aktif</span>
+      <button class="dark" onclick="exportAllExcel()">⬇ Download .xlsx</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="bar-top">
+      <div class="nav" id="navTabs">
+        <button class="active" data-tab="overview">Overview &amp; Checklist</button>
+        <button data-tab="po">PO &amp; GRN</button>
+        <button data-tab="issues">Quick Issue &amp; PS</button>
+        <button data-tab="vendors">Vendor Tender</button>
+      </div>
+      <div class="proj-box">
+        <select id="projectSelect" onchange="switchProject(this.value)"></select>
+        <button onclick="openModal('project')">+ Proyek Baru</button>
+      </div>
+    </div>
+
+    <div class="kpis" id="kpiGrid"></div>
+
+    <div class="panel" id="chartPanel">
+      <div class="panel-head">
+        <div>
+          <h2>Progress Checklist per Kategori Pekerjaan</h2>
+          <p>Jumlah item Baik (B) dibanding Kurang (K) &amp; Belum Dicek</p>
+        </div>
+        <button onclick="exportChecklistExcel()">📄 Export</button>
+      </div>
+      <canvas id="chartCanvas" width="1180" height="310"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--good)"></i>Baik (B)</span>
+        <span><i class="dot" style="background:var(--warn)"></i>Kurang (K)</span>
+        <span><i class="dot" style="background:var(--na)"></i>Belum / N/A</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="toolbar">
+        <div class="toolbar-l">
+          <input id="q" placeholder="Cari kategori, item, PIC, status..." oninput="renderTable()" />
+          <select id="statusSel" onchange="renderTable()">
+            <option value="">Semua Status</option>
+            <option value="B">Baik (B)</option>
+            <option value="K">Kurang (K)</option>
+            <option value="BELUM">Belum / N/A</option>
+            <option value="OPEN">OPEN</option>
+            <option value="CLOSE">CLOSE</option>
+          </select>
+        </div>
+        <div id="countLbl" style="font-size:12px;color:var(--muted);align-self:center;"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead id="thead"></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong id="modalTitle">Input Data</strong>
+        <button onclick="closeModal()">✕</button>
+      </div>
+      <form id="form" onsubmit="saveData(event)">
+        <div class="form-grid" id="fields"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+          <button type="button" onclick="closeModal()">Batal</button>
+          <button type="submit" class="dark">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'studio_haan_bq_projects_v1';
+    const CATEGORIES = [
+      'Scaffolding','Struktur','Arsitektur-Interior','Arsitektur Khusus','Exterior-Landscape',
+      'Furniture','MEP','MEP Khusus','Instalasi & Outlet IT','ME Medis','Medis Khusus',
+      'Electronic','Amenities','Peralatan Medis','Linen & Bed','Home Appliance','Peralatan Makan','Mockup'
+    ];
+
+    function makeProjectTemplate(code, subtitle, poBase) {
+      return {
+        code,
+        subtitle,
+        checklist: [
+          { id:1, kategori:'Scaffolding', item:'Proteksi Kerja Lt. 3', pic:'Tim Lapangan', status:'B', catatan:'Sesuai standar' },
+          { id:2, kategori:'Scaffolding', item:'Rangka & Pengunci', pic:'Tim Lapangan', status:'B', catatan:'Terverifikasi' },
+          { id:3, kategori:'Struktur', item:'Kolom Balok Pelat', pic:'Tim Struktur', status:'B', catatan:'OK' },
+          { id:4, kategori:'Struktur', item:'Core Lift / Shear Wall', pic:'Tim Struktur', status:'K', catatan:'Perlu perapihan' },
+          { id:5, kategori:'Arsitektur-Interior', item:'Cat Antibakteri', pic:'Tim Interior', status:'B', catatan:'Sesuai spesifikasi' },
+          { id:6, kategori:'Arsitektur-Interior', item:'Granite Tile Lantai', pic:'Tim Interior', status:'B', catatan:'OK' },
+          { id:7, kategori:'Arsitektur-Interior', item:'Plafond Gypsum', pic:'Tim Interior', status:'B', catatan:'OK' },
+          { id:8, kategori:'Arsitektur-Interior', item:'Wall Panel', pic:'Tim Interior', status:'B', catatan:'OK' },
+          { id:9, kategori:'Arsitektur-Interior', item:'Sanitary Closet', pic:'Tim Interior', status:'B', catatan:'OK' },
+          { id:10, kategori:'Arsitektur-Interior', item:'Hardware Pintu', pic:'Tim Interior', status:'K', catatan:'Penyetelan engsel' },
+          { id:11, kategori:'Arsitektur-Interior', item:'Skirting Ruangan', pic:'Tim Interior', status:'BELUM', catatan:'Menunggu inspeksi' },
+          { id:12, kategori:'Exterior-Landscape', item:'Saluran & Drainase', pic:'Tim Landscape', status:'B', catatan:'OK' },
+          { id:13, kategori:'MEP', item:'Pipa Air Bersih', pic:'Tim MEP', status:'B', catatan:'Uji tekan OK' },
+          { id:14, kategori:'MEP', item:'Panel Listrik', pic:'Tim MEP', status:'B', catatan:'OK' },
+          { id:15, kategori:'MEP', item:'AC Split / FCU', pic:'Tim MEP', status:'K', catatan:'Balancing aliran' },
+          { id:16, kategori:'Instalasi & Outlet IT', item:'CCTV & Data', pic:'Tim IT', status:'B', catatan:'OK' },
+          { id:17, kategori:'ME Medis', item:'Nurse Call', pic:'Tim Medis', status:'B', catatan:'OK' },
+          { id:18, kategori:'ME Medis', item:'Gas Medis', pic:'Tim Medis', status:'B', catatan:'OK' },
+          { id:19, kategori:'Electronic', item:'Monitor & Signage', pic:'Tim IT', status:'B', catatan:'OK' },
+          { id:20, kategori:'Home Appliance', item:'Tempat Sampah Medis', pic:'Tim Ops', status:'B', catatan:'OK' },
+          { id:21, kategori:'Mockup', item:'Unit Contoh Standar', pic:'Tim QC', status:'B', catatan:'Disetujui' }
+        ],
+        po: [
+          { id:1, no_po:`PO-${code}-001`, vendor:'Vendor BQ A', nilai:poBase, grn:`GRN-${code}-001`, status:'OPEN' },
+          { id:2, no_po:`PO-${code}-002`, vendor:'Vendor BQ B', nilai:7659000, grn:'BELUM DATANG', status:'OPEN' },
+          { id:3, no_po:`PO-${code}-003`, vendor:'Vendor BQ C', nilai:48285000, grn:`GRN-${code}-002`, status:'CLOSE' }
+        ],
+        issues: [
+          { id:1, area:'NS Lt. 10', deskripsi:'Perapihan kabel ruang perawat', status:'OPEN' },
+          { id:2, area:'Depo Farmasi', deskripsi:'Follow-up penyelesaian area', status:'OPEN' },
+          { id:3, area:'Area Proyek', deskripsi:'Renovasi & kebersihan zona', status:'OPEN' },
+          { id:4, area:'Lobby Utama', deskripsi:'Pembersihan material sisa', status:'CLOSE' }
+        ],
+        vendors: [
+          { id:1, nama:'Kontraktor Struktur A', kategori:'Struktur', ruangan_monitored:2, status:'OPEN' },
+          { id:2, nama:'Kontraktor Interior B', kategori:'Arsitektur-Interior', ruangan_monitored:2, status:'OPEN' },
+          { id:3, nama:'Kontraktor MEP C', kategori:'MEP', ruangan_monitored:1, status:'CLOSE' },
+          { id:4, nama:'Kontraktor IT D', kategori:'Instalasi & Outlet IT', ruangan_monitored:1, status:'CLOSE' }
+        ]
+      };
+    }
+
+    const DEFAULT_STORE = {
+      activeProject: 'RS Mitra Harmoni',
+      projects: {
+        'RS Mitra Harmoni': makeProjectTemplate('MRH', 'Proyek Pembangunan & Interior RS Mitra Harmoni — Data Publikasi / Contoh Standar', 22384460),
+        'Proyek BQ Tower B': makeProjectTemplate('TWR', 'Studio Haan BQ — Dashboard Terpisah Proyek Tower B', 31500000),
+        'Proyek BQ Klinis': makeProjectTemplate('KLN', 'Studio Haan BQ — Dashboard Terpisah Unit Klinis', 18400000)
+      }
+    };
+
+    let store = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || structuredClone(DEFAULT_STORE);
+    let tab = 'overview';
+    let modalMode = 'row';
+    let editId = null;
+
+    function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }
+    function curProj() { return store.projects[store.activeProject]; }
+    function datasetKey() { return tab === 'overview' ? 'checklist' : tab; }
+
+    function renderProjectSelect() {
+      const sel = document.getElementById('projectSelect');
+      sel.innerHTML = Object.keys(store.projects)
+        .map(name => `<option value="${name}" ${name === store.activeProject ? 'selected' : ''}>${name}</option>`)
+        .join('');
+      document.getElementById('projSubtitle').textContent = curProj().subtitle;
+    }
+
+    function switchProject(name) {
+      store.activeProject = name;
+      persist();
+      renderAll();
+    }
+
+    document.querySelectorAll('#navTabs button').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('#navTabs button').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        tab = b.dataset.tab;
+        document.getElementById('chartPanel').style.display = tab === 'overview' ? 'block' : 'none';
+        renderAll();
+      };
+    });
+
+    function renderKPIs() {
+      const p = curProj();
+      const totalItems = p.checklist.length;
+      const filled = p.checklist.filter(x => x.status !== 'BELUM').length;
+      const good = p.checklist.filter(x => x.status === 'B').length;
+      const totalPo = p.po.reduce((a,b) => a + Number(b.nilai || 0), 0);
+      const openIss = p.issues.filter(x => x.status === 'OPEN').length;
+      const closeIss = p.issues.filter(x => x.status === 'CLOSE').length;
+      const rooms = p.vendors.reduce((a,b) => a + Number(b.ruangan_monitored || 0), 0);
+
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi"><div><div class="label">Jenis Pekerjaan (JP)</div><div class="val">${CATEGORIES.length}</div><div class="sub">${filled} / ${totalItems} item terisi (${good} Baik)</div></div><div class="icon-box">📋</div></div>
+        <div class="kpi"><div><div class="label">Total Nilai PO</div><div class="val">Rp ${totalPo.toLocaleString('id-ID')}</div><div class="sub muted">${p.po.length} PO • ${p.po.filter(x=>String(x.grn).startsWith('GRN')).length} Catatan GRN</div></div><div class="icon-box blue">🛒</div></div>
+        <div class="kpi"><div><div class="label">Quick Issue &amp; PS</div><div class="val">${openIss} <span style="color:#d97706;font-size:18px;">Open</span></div><div class="sub">${closeIss} tiket Closed</div></div><div class="icon-box amber">⚠</div></div>
+        <div class="kpi"><div><div class="label">Vendor Tender</div><div class="val">${p.vendors.length}</div><div class="sub muted">${rooms} Ruangan dimonitor</div></div><div class="icon-box indigo">🏢</div></div>
+      `;
+    }
+
+    function drawChart() {
+      const p = curProj();
+      const canvas = document.getElementById('chartCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0,0,W,H);
+      const padL = 42, padR = 16, padT = 18, padB = 78;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+
+      const stats = CATEGORIES.map(cat => {
+        const list = p.checklist.filter(x => x.kategori === cat);
+        return {
+          cat,
+          b: list.filter(x => x.status === 'B').length,
+          k: list.filter(x => x.status === 'K').length,
+          n: list.filter(x => x.status === 'BELUM').length || (list.length ? 0 : 1)
+        };
+      });
+      const maxVal = Math.max(7, ...stats.map(s => s.b + s.k + s.n));
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '12px Inter, sans-serif';
+      for (let i = 0; i <= maxVal; i++) {
+        const y = padT + plotH - (i / maxVal) * plotH;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillText(String(i), 12, y + 4);
+      }
+
+      const slot = plotW / stats.length;
+      const barW = Math.min(34, slot * 0.56);
+      stats.forEach((s, idx) => {
+        const x = padL + idx * slot + (slot - barW) / 2;
+        let curY = padT + plotH;
+        const drawSeg = (val, color) => {
+          const h = (val / maxVal) * plotH;
+          curY -= h;
+          ctx.fillStyle = color;
+          ctx.fillRect(x, curY, barW, h);
+        };
+        drawSeg(s.b, '#0f9d8a');
+        drawSeg(s.k, '#f59e0b');
+        drawSeg(s.n, '#cbd5e1');
+
+        ctx.save();
+        ctx.translate(x + barW / 2, padT + plotH + 10);
+        ctx.rotate(-0.62);
+        ctx.fillStyle = '#475569';
+        ctx.font = '11px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(s.cat, 0, 0);
+        ctx.restore();
+      });
+    }
+
+    const COLS = {
+      overview: [
+        { k:'kategori', l:'Kategori' },
+        { k:'item', l:'Item Checklist' },
+        { k:'pic', l:'PIC' },
+        { k:'status', l:'Status' },
+        { k:'catatan', l:'Catatan' }
+      ],
+      po: [
+        { k:'no_po', l:'No PO' },
+        { k:'vendor', l:'Vendor' },
+        { k:'nilai', l:'Nilai PO' },
+        { k:'grn', l:'GRN' },
+        { k:'status', l:'Status' }
+      ],
+      issues: [
+        { k:'area', l:'Area' },
+        { k:'deskripsi', l:'Issue / PS' },
+        { k:'status', l:'Status' }
+      ],
+      vendors: [
+        { k:'nama', l:'Vendor' },
+        { k:'kategori', l:'Kategori' },
+        { k:'ruangan_monitored', l:'Ruangan' },
+        { k:'status', l:'Status' }
+      ]
+    };
+
+    function renderTable() {
+      const key = datasetKey();
+      const q = document.getElementById('q').value.toLowerCase().trim();
+      const st = document.getElementById('statusSel').value;
+      const rows = curProj()[key].filter(r => {
+        const okQ = !q || JSON.stringify(r).toLowerCase().includes(q);
+        const okS = !st || String(r.status).toUpperCase().includes(st);
+        return okQ && okS;
+      });
+      const cols = COLS[tab];
+      document.getElementById('thead').innerHTML = `<tr>${cols.map(c=>`<th>${c.l}</th>`).join('')}<th>Aksi</th></tr>`;
+      document.getElementById('tbody').innerHTML = rows.map(r => `
+        <tr>
+          ${cols.map(c => {
+            const v = r[c.k] ?? '';
+            if (c.k === 'nilai') return `<td>Rp ${Number(v).toLocaleString('id-ID')}</td>`;
+            if (c.k === 'status') {
+              const cls = (v === 'B' || v === 'CLOSE') ? 'b-good' : (v === 'K' || v === 'OPEN') ? 'b-warn' : 'b-na';
+              return `<td><span class="badge ${cls}">${v}</span></td>`;
+            }
+            return `<td>${v}</td>`;
+          }).join('')}
+          <td style="white-space:nowrap;">
+            <button onclick="openModal('row', ${r.id})">Edit</button>
+            <button class="danger" onclick="delRow(${r.id})">Hapus</button>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="${cols.length+1}" style="text-align:center;color:var(--muted)">Tidak ada data</td></tr>`;
+      document.getElementById('countLbl').textContent = `${rows.length} baris`;
+    }
+
+    function openModal(mode = 'row', id = null) {
+      modalMode = mode;
+      editId = id;
+      if (mode === 'project') {
+        document.getElementById('modalTitle').textContent = 'Tambah Dashboard Proyek Baru';
+        document.getElementById('fields').innerHTML = `
+          <label class="full">Nama Proyek<input name="name" placeholder="Contoh: Proyek BQ Lt 5" required /></label>
+          <label>Kode BQ<input name="code" value="BQ" required /></label>
+          <label>Nilai PO Awal<input name="poBase" type="number" value="15000000" required /></label>
+        `;
+      } else {
+        const key = datasetKey();
+        const cols = COLS[tab];
+        const cur = id ? curProj()[key].find(x => x.id === id) : {};
+        document.getElementById('modalTitle').textContent = id ? 'Edit Data' : 'Input Data Baru';
+        document.getElementById('fields').innerHTML = cols.map(c => `
+          <label class="${c.k === 'deskripsi' || c.k === 'catatan' ? 'full' : ''}">
+            ${c.l}
+            <input name="${c.k}" value="${cur?.[c.k] ?? ''}" required />
+          </label>
+        `).join('');
+      }
+      document.getElementById('modalBg').classList.add('open');
+    }
+    function closeModal() { document.getElementById('modalBg').classList.remove('open'); editId = null; }
+
+    function saveData(e) {
+      e.preventDefault();
+      const obj = Object.fromEntries(new FormData(e.target).entries());
+      if (modalMode === 'project') {
+        const name = obj.name.trim();
+        store.projects[name] = makeProjectTemplate(
+          obj.code.trim().toUpperCase() || 'BQ',
+          `Studio Haan BQ — Dashboard Terpisah ${name}`,
+          Number(obj.poBase) || 0
+        );
+        store.activeProject = name;
+        persist(); closeModal(); renderAll();
+        return;
+      }
+      const key = datasetKey();
+      if (obj.nilai !== undefined) obj.nilai = Number(obj.nilai) || 0;
+      if (obj.ruangan_monitored !== undefined) obj.ruangan_monitored = Number(obj.ruangan_monitored) || 0;
+      const list = curProj()[key];
+      if (editId) curProj()[key] = list.map(x => x.id === editId ? { ...x, ...obj } : x);
+      else {
+        const next = Math.max(0, ...list.map(x => x.id || 0)) + 1;
+        list.push({ id: next, ...obj });
+      }
+      persist(); closeModal(); renderAll();
+    }
+
+    function delRow(id) {
+      const key = datasetKey();
+      curProj()[key] = curProj()[key].filter(x => x.id !== id);
+      persist(); renderAll();
+    }
+
+    function exportChecklistExcel() {
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(curProj().checklist), 'Checklist');
+      XLSX.writeFile(wb, `STUDIO-HAAN-BQ-${curProj().code}-CHECKLIST.xlsx`);
+    }
+
+    function exportAllExcel() {
+      const p = curProj();
+      const wb = XLSX.utils.book_new();
+      ['checklist','po','issues','vendors'].forEach(k => {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(p[k]), k.slice(0, 31));
+      });
+      XLSX.writeFile(wb, `STUDIO-HAAN-BQ-${p.code}-MASTER.xlsx`);
+    }
+
+    function renderAll() { renderProjectSelect(); renderKPIs(); drawChart(); renderTable(); }
+    renderAll();
+  </script>
+</body>
+</html>
