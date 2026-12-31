@@ -138,6 +138,22 @@
     .b-good { background: #dcfce7; color: #166534; }
     .b-warn { background: #fef3c7; color: #92400e; }
     .b-na { background: #e2e8f0; color: #334155; }
+    .drawer-bg {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.35);
+      display: none; z-index: 40;
+    }
+    .drawer-bg.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 310px; max-width: 88vw;
+      background: var(--card); border-right: 1px solid var(--line);
+      padding: 20px; display: flex; flex-direction: column; gap: 12px; z-index: 45;
+      transform: translateX(-100%); transition: transform 0.2s ease;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+    .drawer-item { justify-content: space-between; width: 100%; text-align: left; }
+    .drawer-item.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .drawer-sep { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
     .modal-bg {
       position: fixed; inset: 0; background: rgba(15,23,42,0.45);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
@@ -155,7 +171,7 @@
 <body>
   <header>
     <div class="hdr-left">
-      <button onclick="openModal('row')" title="Menu / Input">☰</button>
+      <button onclick="toggleDrawer(true)" title="Buka Menu Proyek">☰</button>
       <div>
         <h1>Dashboard Overview</h1>
         <p id="projSubtitle">Proyek Pembangunan &amp; Interior RS Mitra Harmoni — Data Publikasi / Contoh Standar</p>
@@ -163,9 +179,26 @@
     </div>
     <div class="hdr-right">
       <span class="ls-pill"><i class="ls-dot"></i>LocalStorage Aktif</span>
+      <button onclick="openModal('row')">+ Input Data</button>
       <button class="dark" onclick="exportAllExcel()">⬇ Download .xlsx</button>
     </div>
   </header>
+
+  <div class="drawer-bg" id="drawerBg" onclick="toggleDrawer(false)"></div>
+  <aside class="drawer" id="drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong>Studio Haan BQ</strong>
+      <button onclick="toggleDrawer(false)">✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);">Daftar Dashboard Proyek</div>
+    <div class="drawer-list" id="drawerProjects"></div>
+    <hr class="drawer-sep" />
+    <button onclick="toggleDrawer(false); openModal('project')">+ Proyek Baru</button>
+    <button onclick="exportJsonBackup()">💾 Backup JSON</button>
+    <button onclick="document.getElementById('jsonImport').click()">📥 Restore JSON</button>
+    <input id="jsonImport" type="file" accept="application/json" style="display:none" onchange="importJsonBackup(event)" />
+    <button class="danger" onclick="resetCurrentProject()">↺ Reset Proyek Aktif</button>
+  </aside>
 
   <div class="container">
     <div class="bar-top">
@@ -178,6 +211,7 @@
       <div class="proj-box">
         <select id="projectSelect" onchange="switchProject(this.value)"></select>
         <button onclick="openModal('project')">+ Proyek Baru</button>
+        <button class="danger" id="deleteProjBtn" onclick="deleteCurrentProject()">Hapus Proyek</button>
       </div>
     </div>
 
@@ -187,7 +221,7 @@
       <div class="panel-head">
         <div>
           <h2>Progress Checklist per Kategori Pekerjaan</h2>
-          <p>Jumlah item Baik (B) dibanding Kurang (K) &amp; Belum Dicek</p>
+          <p>Jumlah item Baik (B) dibanding Kurang (K) &amp; Belum Dicek (nilai 0 untuk kategori kosong)</p>
         </div>
         <button onclick="exportChecklistExcel()">📄 Export</button>
       </div>
@@ -241,6 +275,7 @@
 
   <script>
     const STORAGE_KEY = 'studio_haan_bq_projects_v1';
+    const PRIMARY_PROJECT = 'RS Mitra Harmoni';
     const CATEGORIES = [
       'Scaffolding','Struktur','Arsitektur-Interior','Arsitektur Khusus','Exterior-Landscape',
       'Furniture','MEP','MEP Khusus','Instalasi & Outlet IT','ME Medis','Medis Khusus',
@@ -295,7 +330,7 @@
     }
 
     const DEFAULT_STORE = {
-      activeProject: 'RS Mitra Harmoni',
+      activeProject: PRIMARY_PROJECT,
       projects: {
         'RS Mitra Harmoni': makeProjectTemplate('MRH', 'Proyek Pembangunan & Interior RS Mitra Harmoni — Data Publikasi / Contoh Standar', 22384460),
         'Proyek BQ Tower B': makeProjectTemplate('TWR', 'Studio Haan BQ — Dashboard Terpisah Proyek Tower B', 31500000),
@@ -312,18 +347,79 @@
     function curProj() { return store.projects[store.activeProject]; }
     function datasetKey() { return tab === 'overview' ? 'checklist' : tab; }
 
+    function toggleDrawer(open) {
+      document.getElementById('drawer').classList.toggle('open', open);
+      document.getElementById('drawerBg').classList.toggle('open', open);
+    }
+
     function renderProjectSelect() {
+      const names = Object.keys(store.projects);
+      if (!store.projects[store.activeProject]) store.activeProject = names[0] || PRIMARY_PROJECT;
       const sel = document.getElementById('projectSelect');
-      sel.innerHTML = Object.keys(store.projects)
+      sel.innerHTML = names
         .map(name => `<option value="${name}" ${name === store.activeProject ? 'selected' : ''}>${name}</option>`)
         .join('');
       document.getElementById('projSubtitle').textContent = curProj().subtitle;
+      document.getElementById('deleteProjBtn').disabled = store.activeProject === PRIMARY_PROJECT || names.length <= 1;
+
+      document.getElementById('drawerProjects').innerHTML = names
+        .map(name => `<button class="drawer-item ${name === store.activeProject ? 'active' : ''}" onclick="switchProject('${name.replace(/'/g, "\\'")}'); toggleDrawer(false);"><span>${name}</span><span>${store.projects[name].code}</span></button>`)
+        .join('');
     }
 
     function switchProject(name) {
       store.activeProject = name;
       persist();
       renderAll();
+    }
+
+    function resetCurrentProject() {
+      if (!confirm(`Reset data "${store.activeProject}" ke bawaan?`)) return;
+      const base = DEFAULT_STORE.projects[store.activeProject] || makeProjectTemplate('BQ', `Studio Haan BQ — ${store.activeProject}`, 15000000);
+      store.projects[store.activeProject] = structuredClone(base);
+      persist();
+      toggleDrawer(false);
+      renderAll();
+    }
+
+    function deleteCurrentProject() {
+      if (store.activeProject === PRIMARY_PROJECT) return;
+      if (!confirm(`Hapus proyek "${store.activeProject}"?`)) return;
+      delete store.projects[store.activeProject];
+      store.activeProject = PRIMARY_PROJECT;
+      persist();
+      renderAll();
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'STUDIO-HAAN-BQ-BACKUP.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJsonBackup(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed?.projects || typeof parsed.projects !== 'object') throw new Error('Format tidak valid');
+          store = parsed;
+          if (!store.projects[store.activeProject]) store.activeProject = Object.keys(store.projects)[0];
+          persist();
+          toggleDrawer(false);
+          renderAll();
+        } catch (err) {
+          alert('Gagal import JSON: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
     }
 
     document.querySelectorAll('#navTabs button').forEach(b => {
@@ -369,7 +465,7 @@
           cat,
           b: list.filter(x => x.status === 'B').length,
           k: list.filter(x => x.status === 'K').length,
-          n: list.filter(x => x.status === 'BELUM').length || (list.length ? 0 : 1)
+          n: list.filter(x => x.status === 'BELUM').length
         };
       });
       const maxVal = Math.max(7, ...stats.map(s => s.b + s.k + s.n));
@@ -389,6 +485,7 @@
         const x = padL + idx * slot + (slot - barW) / 2;
         let curY = padT + plotH;
         const drawSeg = (val, color) => {
+          if (!val) return;
           const h = (val / maxVal) * plotH;
           curY -= h;
           ctx.fillStyle = color;
